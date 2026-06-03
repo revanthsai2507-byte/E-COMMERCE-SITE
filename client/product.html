@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product — ShopAlpha</title>
+  <meta name="description" content="Product details on ShopAlpha." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/product.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo"><span class="logo-icon">⚡</span><span class="logo-text">ShopAlpha</span></a>
+      <div style="flex:1"></div>
+      <div class="nav-actions">
+        <a href="/cart.html" class="nav-btn cart-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span id="cart-badge" class="cart-badge" style="display:none">0</span>
+        </a>
+        <div id="auth-section">
+          <a href="/login.html" class="btn btn-outline">Login</a>
+          <a href="/register.html" class="btn btn-primary">Sign Up</a>
+        </div>
+        <div id="user-section" style="display:none">
+          <div class="user-menu" id="user-menu">
+            <button class="user-avatar" id="user-avatar-btn"><span id="user-initials">U</span></button>
+            <div class="user-dropdown" id="user-dropdown">
+              <div class="dropdown-header"><p id="dropdown-name">User</p><small id="dropdown-email"></small></div>
+              <a href="/orders.html" class="dropdown-item">📦 My Orders</a>
+              <button class="dropdown-item danger" id="logout-btn">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="product-page">
+    <div class="container">
+      <div id="product-loading" class="cart-loading" style="padding:120px 0">
+        <div class="spinner" style="width:48px;height:48px;border-width:4px"></div>
+        <p>Loading product…</p>
+      </div>
+
+      <div id="product-content" style="display:none">
+        <div class="breadcrumb" id="breadcrumb">
+          <a href="/">Home</a> <span>›</span> <a href="/" id="bc-category">Category</a> <span>›</span> <span id="bc-name">Product</span>
+        </div>
+
+        <div class="product-detail-grid">
+          <div class="product-image-section">
+            <div class="product-main-image">
+              <img id="main-image" src="" alt="" />
+              <div class="image-badge" id="image-badge" style="display:none"></div>
+            </div>
+          </div>
+
+          <div class="product-info-section">
+            <div class="product-meta">
+              <span class="detail-category" id="detail-category"></span>
+              <span class="detail-brand" id="detail-brand"></span>
+            </div>
+            <h1 class="detail-name" id="detail-name"></h1>
+
+            <div class="detail-rating" id="detail-rating"></div>
+
+            <div class="detail-price-block">
+              <span class="detail-price" id="detail-price"></span>
+              <span class="detail-original" id="detail-original" style="display:none"></span>
+              <span class="detail-discount-badge" id="detail-discount" style="display:none"></span>
+            </div>
+
+            <div class="detail-description" id="detail-description"></div>
+
+            <div class="detail-tags" id="detail-tags"></div>
+
+            <div class="stock-info" id="stock-info"></div>
+
+            <div class="detail-actions">
+              <div class="qty-selector">
+                <label>Qty:</label>
+                <div class="qty-control">
+                  <button onclick="changeQty(-1)">−</button>
+                  <span id="qty-value">1</span>
+                  <button onclick="changeQty(1)">+</button>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-lg flex-1" id="add-cart-btn" onclick="addToCart()">
+                🛒 Add to Cart
+              </button>
+              <button class="btn btn-ghost btn-lg" onclick="toggleWish()" id="wish-btn" title="Wishlist">♡</button>
+            </div>
+
+            <div class="detail-features">
+              <div class="feature-chip">🚚 Free Delivery</div>
+              <div class="feature-chip">↩️ 30-Day Returns</div>
+              <div class="feature-chip">🔒 Secure Payment</div>
+              <div class="feature-chip">⭐ Genuine Product</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    let product = null;
+    let qty = 1;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateAuthUI();
+      updateCartBadge();
+      loadProduct();
+
+      const avatarBtn = document.getElementById('user-avatar-btn');
+      const userMenu = document.getElementById('user-menu');
+      if (avatarBtn) {
+        avatarBtn.addEventListener('click', (e) => { e.stopPropagation(); userMenu.classList.toggle('open'); });
+        document.addEventListener('click', () => userMenu.classList.remove('open'));
+        document.getElementById('logout-btn')?.addEventListener('click', () => { Auth.clearSession(); window.location.href = '/'; });
+      }
+    });
+
+    function updateAuthUI() {
+      const authSection = document.getElementById('auth-section');
+      const userSection = document.getElementById('user-section');
+      if (Auth.isLoggedIn()) {
+        authSection.style.display = 'none';
+        userSection.style.display = 'flex';
+        const user = Auth.getUser();
+        if (user) {
+          document.getElementById('user-initials').textContent = (user.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+          document.getElementById('dropdown-name').textContent = user.name || 'User';
+          document.getElementById('dropdown-email').textContent = user.email || '';
+        }
+      } else {
+        authSection.style.display = 'flex';
+        userSection.style.display = 'none';
+      }
+    }
+
+    async function loadProduct() {
+      const id = new URLSearchParams(window.location.search).get('id');
+      if (!id) { window.location.href = '/'; return; }
+
+      try {
+        const data = await api(`/products/${id}`);
+        product = data.product;
+        document.title = `${product.name} — ShopAlpha`;
+        renderProduct(product);
+        document.getElementById('product-loading').style.display = 'none';
+        document.getElementById('product-content').style.display = 'block';
+      } catch (err) {
+        document.getElementById('product-loading').innerHTML = `<p style="color:#ff6b6b">Product not found. <a href="/">Go back</a></p>`;
+      }
+    }
+
+    function renderProduct(p) {
+      document.getElementById('main-image').src = p.image || 'https://via.placeholder.com/600x500';
+      document.getElementById('main-image').alt = p.name;
+      document.getElementById('detail-category').textContent = p.category;
+      document.getElementById('detail-brand').textContent = p.brand ? `by ${p.brand}` : '';
+      document.getElementById('detail-name').textContent = p.name;
+      document.getElementById('bc-category').textContent = p.category;
+      document.getElementById('bc-name').textContent = p.name.length > 30 ? p.name.slice(0, 30) + '…' : p.name;
+
+      const stars = renderStars(p.averageRating || 0);
+      document.getElementById('detail-rating').innerHTML = `
+        <div class="stars">${stars}</div>
+        <span class="rating-value">${(p.averageRating || 0).toFixed(1)}</span>
+        <span class="rating-count">(${p.numReviews || 0} reviews)</span>
+      `;
+
+      document.getElementById('detail-price').textContent = formatPrice(p.price);
+      if (p.originalPrice && p.originalPrice > p.price) {
+        const discount = Math.round((1 - p.price / p.originalPrice) * 100);
+        document.getElementById('detail-original').textContent = formatPrice(p.originalPrice);
+        document.getElementById('detail-original').style.display = 'inline';
+        document.getElementById('detail-discount').textContent = `${discount}% OFF`;
+        document.getElementById('detail-discount').style.display = 'inline';
+        document.getElementById('image-badge').textContent = `-${discount}%`;
+        document.getElementById('image-badge').style.display = 'block';
+      }
+
+      document.getElementById('detail-description').textContent = p.description || '';
+      document.getElementById('stock-info').innerHTML = p.stock > 0
+        ? `<span class="in-stock">✓ In Stock (${p.stock} available)</span>`
+        : `<span class="out-stock">✕ Out of Stock</span>`;
+
+      if (p.tags?.length) {
+        document.getElementById('detail-tags').innerHTML = p.tags.map(t => `<span class="tag">#${t}</span>`).join('');
+      }
+
+      if (!p.stock) {
+        const btn = document.getElementById('add-cart-btn');
+        btn.textContent = '❌ Out of Stock';
+        btn.disabled = true;
+        btn.className = 'btn btn-ghost btn-lg flex-1';
+      }
+    }
+
+    function changeQty(delta) {
+      const max = product?.stock || 10;
+      qty = Math.max(1, Math.min(qty + delta, max));
+      document.getElementById('qty-value').textContent = qty;
+    }
+
+    async function addToCart() {
+      if (!Auth.isLoggedIn()) {
+        Toast.warning('Please login to add items to cart');
+        setTimeout(() => window.location.href = '/login.html', 1200);
+        return;
+      }
+      const btn = document.getElementById('add-cart-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px"></div> Adding…';
+      const user = Auth.getUser();
+      try {
+        await api('/cart/add', {
+          method: 'POST',
+          body: JSON.stringify({ userId: user.id, productId: product._id, quantity: qty }),
+        });
+        btn.innerHTML = '✓ Added to Cart!';
+        btn.style.background = 'linear-gradient(135deg, #43e97b, #38f9d7)';
+        Toast.success('Added to cart!');
+        updateCartBadge();
+        setTimeout(() => {
+          btn.innerHTML = '🛒 Add to Cart';
+          btn.style.background = '';
+          btn.disabled = false;
+        }, 2500);
+      } catch (err) {
+        btn.innerHTML = '🛒 Add to Cart';
+        btn.disabled = false;
+        Toast.error(err.message);
+      }
+    }
+
+    function toggleWish() {
+      if (!Auth.isLoggedIn()) { Toast.warning('Please login to save items'); return; }
+      const btn = document.getElementById('wish-btn');
+      btn.textContent = btn.textContent === '♡' ? '♥' : '♡';
+      btn.style.color = btn.textContent === '♥' ? 'var(--secondary)' : '';
+      Toast.success(btn.textContent === '♥' ? 'Added to wishlist ♥' : 'Removed from wishlist');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — ShopAlpha</title>
+  <meta name="description" content="View your order history on ShopAlpha." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/cart.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo"><span class="logo-icon">⚡</span><span class="logo-text">ShopAlpha</span></a>
+      <div style="flex:1"></div>
+      <div class="nav-actions">
+        <a href="/cart.html" class="nav-btn cart-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span id="cart-badge" class="cart-badge" style="display:none">0</span>
+        </a>
+        <div id="user-section">
+          <div class="user-menu" id="user-menu">
+            <button class="user-avatar" id="user-avatar-btn"><span id="user-initials">U</span></button>
+            <div class="user-dropdown" id="user-dropdown">
+              <div class="dropdown-header"><p id="dropdown-name">User</p><small id="dropdown-email"></small></div>
+              <a href="/orders.html" class="dropdown-item">📦 My Orders</a>
+              <button class="dropdown-item danger" id="logout-btn">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="orders-page">
+    <div class="container">
+      <div class="page-header">
+        <h1>📦 My Orders</h1>
+        <a href="/" class="btn btn-ghost">← Continue Shopping</a>
+      </div>
+
+      <div id="orders-loading" class="cart-loading">
+        <div class="spinner" style="width:48px;height:48px;border-width:4px"></div>
+        <p>Loading your orders…</p>
+      </div>
+
+      <div id="orders-empty" class="cart-empty" style="display:none">
+        <div class="empty-icon">📦</div>
+        <h2>No orders yet</h2>
+        <p>Your order history will appear here.</p>
+        <a href="/" class="btn btn-primary btn-lg">Start Shopping →</a>
+      </div>
+
+      <div id="orders-grid" class="orders-grid" style="display:none"></div>
+    </div>
+  </main>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!Auth.isLoggedIn()) { window.location.href = '/login.html'; return; }
+      setupUser();
+      loadOrders();
+      updateCartBadge();
+      const avatarBtn = document.getElementById('user-avatar-btn');
+      const userMenu = document.getElementById('user-menu');
+      avatarBtn.addEventListener('click', (e) => { e.stopPropagation(); userMenu.classList.toggle('open'); });
+      document.addEventListener('click', () => userMenu.classList.remove('open'));
+      document.getElementById('logout-btn').addEventListener('click', () => { Auth.clearSession(); window.location.href = '/'; });
+    });
+
+    function setupUser() {
+      const user = Auth.getUser();
+      if (!user) return;
+      document.getElementById('user-initials').textContent = (user.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      document.getElementById('dropdown-name').textContent = user.name || 'User';
+      document.getElementById('dropdown-email').textContent = user.email || '';
+    }
+
+    async function loadOrders() {
+      try {
+        const user = Auth.getUser();
+        const data = await api(`/orders/${user.id}`);
+        const orders = data.orders || [];
+
+        document.getElementById('orders-loading').style.display = 'none';
+
+        if (!orders.length) {
+          document.getElementById('orders-empty').style.display = 'flex';
+          return;
+        }
+
+        const grid = document.getElementById('orders-grid');
+        grid.style.display = 'flex';
+        grid.innerHTML = orders.map(order => {
+          const date = formatDate(order.createdAt);
+          const items = order.items || [];
+          const preview = items.slice(0, 3);
+          const extra = items.length - 3;
+          return `
+            <div class="order-card">
+              <div class="order-header">
+                <div>
+                  <p class="order-id">Order #${order._id.slice(-8).toUpperCase()}</p>
+                  <p class="order-date">${date}</p>
+                </div>
+                <div class="order-status">
+                  <span class="status-badge ${order.status}">${order.status}</span>
+                </div>
+              </div>
+              <div class="order-items-preview">
+                ${preview.map(item => `
+                  <img class="order-item-thumb"
+                    src="${item.product?.image || 'https://via.placeholder.com/60'}"
+                    alt="${item.product?.name || 'Product'}"
+                    onerror="this.src='https://via.placeholder.com/60'" />
+                `).join('')}
+                ${extra > 0 ? `<div class="order-more">+${extra}</div>` : ''}
+              </div>
+              <div class="order-footer">
+                <div>
+                  <p class="order-total-label">${items.length} item${items.length !== 1 ? 's' : ''}</p>
+                </div>
+                <div class="order-total-amount">${formatPrice(order.totalAmount)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        document.getElementById('orders-loading').innerHTML = `<p style="color:#ff6b6b">Failed to load orders: ${err.message}</p>`;
+      }
+    }
+  </script>
+</body>
+</html>

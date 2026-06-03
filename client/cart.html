@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Cart — ShopAlpha</title>
+  <meta name="description" content="View and manage your shopping cart." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/cart.css" />
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo"><span class="logo-icon">⚡</span><span class="logo-text">ShopAlpha</span></a>
+      <div style="flex:1"></div>
+      <div class="nav-actions">
+        <a href="/cart.html" class="nav-btn cart-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span id="cart-badge" class="cart-badge" style="display:none">0</span>
+        </a>
+        <div id="auth-section">
+          <a href="/login.html" class="btn btn-outline">Login</a>
+        </div>
+        <div id="user-section" style="display:none">
+          <div class="user-menu" id="user-menu">
+            <button class="user-avatar" id="user-avatar-btn"><span id="user-initials">U</span></button>
+            <div class="user-dropdown" id="user-dropdown">
+              <div class="dropdown-header"><p id="dropdown-name">User</p><small id="dropdown-email"></small></div>
+              <a href="/orders.html" class="dropdown-item">📦 My Orders</a>
+              <button class="dropdown-item danger" id="logout-btn">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="cart-page">
+    <div class="container">
+      <div class="page-header">
+        <h1>🛒 My Cart</h1>
+        <a href="/" class="btn btn-ghost">← Continue Shopping</a>
+      </div>
+
+      <div id="cart-loading" class="cart-loading">
+        <div class="spinner" style="width:48px;height:48px;border-width:4px"></div>
+        <p>Loading your cart…</p>
+      </div>
+
+      <div id="cart-empty" class="cart-empty" style="display:none">
+        <div class="empty-icon">🛒</div>
+        <h2>Your cart is empty</h2>
+        <p>Looks like you haven't added anything yet.</p>
+        <a href="/" class="btn btn-primary btn-lg">Start Shopping →</a>
+      </div>
+
+      <div id="cart-content" class="cart-content" style="display:none">
+        <div class="cart-left-col">
+          <div class="cart-items" id="cart-items"></div>
+
+          <!-- Shipping Address Form -->
+          <div class="shipping-form-card">
+            <h3>🚚 Shipping Address</h3>
+            <div class="shipping-grid">
+              <div class="form-group">
+                <label for="ship-fullname">Full Name *</label>
+                <input type="text" id="ship-fullname" placeholder="John Doe" required />
+              </div>
+              <div class="form-group">
+                <label for="ship-phone">Phone Number *</label>
+                <input type="tel" id="ship-phone" placeholder="+91 98765 43210" required />
+              </div>
+              <div class="form-group full-width">
+                <label for="ship-street">Street Address *</label>
+                <input type="text" id="ship-street" placeholder="123, MG Road, Flat 4B" required />
+              </div>
+              <div class="form-group">
+                <label for="ship-city">City *</label>
+                <input type="text" id="ship-city" placeholder="Mumbai" required />
+              </div>
+              <div class="form-group">
+                <label for="ship-state">State *</label>
+                <input type="text" id="ship-state" placeholder="Maharashtra" required />
+              </div>
+              <div class="form-group">
+                <label for="ship-zip">PIN / ZIP Code *</label>
+                <input type="text" id="ship-zip" placeholder="400001" required />
+              </div>
+              <div class="form-group">
+                <label for="ship-country">Country</label>
+                <input type="text" id="ship-country" value="India" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cart-summary">
+          <div class="summary-card">
+            <h3>Order Summary</h3>
+            <div class="summary-row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
+            <div class="summary-row"><span>Shipping</span><span class="free-tag">FREE</span></div>
+            <div class="summary-row"><span>Tax (18% GST)</span><span id="tax">₹0</span></div>
+            <div class="summary-divider"></div>
+            <div class="summary-row total"><span>Total</span><span id="total">₹0</span></div>
+            <button class="btn btn-primary btn-full" id="checkout-btn" onclick="placeOrder()">
+              Place Order 🎉
+            </button>
+            <p class="summary-secure">🔒 Secure checkout — 256-bit SSL</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    let cartData = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateAuthUI();
+      if (!Auth.isLoggedIn()) {
+        document.getElementById('cart-loading').style.display = 'none';
+        document.getElementById('cart-empty').style.display = 'flex';
+        return;
+      }
+      loadCart();
+
+      const avatarBtn = document.getElementById('user-avatar-btn');
+      const userMenu = document.getElementById('user-menu');
+      if (avatarBtn) avatarBtn.addEventListener('click', (e) => { e.stopPropagation(); userMenu.classList.toggle('open'); });
+      document.addEventListener('click', () => userMenu && userMenu.classList.remove('open'));
+      document.getElementById('logout-btn')?.addEventListener('click', () => { Auth.clearSession(); window.location.href = '/'; });
+    });
+
+    function updateAuthUI() {
+      const authSection = document.getElementById('auth-section');
+      const userSection = document.getElementById('user-section');
+      if (Auth.isLoggedIn()) {
+        authSection.style.display = 'none';
+        userSection.style.display = 'flex';
+        const user = Auth.getUser();
+        if (user) {
+          document.getElementById('user-initials').textContent = (user.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+          document.getElementById('dropdown-name').textContent = user.name || 'User';
+          document.getElementById('dropdown-email').textContent = user.email || '';
+        }
+      }
+    }
+
+    async function loadCart() {
+      try {
+        const user = Auth.getUser();
+        const data = await api(`/cart/${user.id}`);
+        cartData = data.cart;
+
+        document.getElementById('cart-loading').style.display = 'none';
+
+        if (!cartData || !cartData.items || cartData.items.length === 0) {
+          document.getElementById('cart-empty').style.display = 'flex';
+          return;
+        }
+
+        document.getElementById('cart-content').style.display = 'grid';
+        renderCartItems(cartData.items);
+        renderSummary(cartData);
+        updateCartBadge();
+      } catch (err) {
+        document.getElementById('cart-loading').innerHTML = `<p style="color:#ff6b6b">Failed to load cart: ${err.message}</p>`;
+      }
+    }
+
+    function renderCartItems(items) {
+      document.getElementById('cart-items').innerHTML = items.map(item => {
+        const product = item.product;
+        if (!product) return '';
+        const discount = product.originalPrice > product.price
+          ? Math.round((1 - product.price / product.originalPrice) * 100) : null;
+        return `
+          <div class="cart-item" id="item-${product._id}">
+            <div class="item-image">
+              <img src="${product.image}" alt="${product.name}" onerror="this.src='https://via.placeholder.com/100x100'" />
+            </div>
+            <div class="item-info">
+              <p class="item-category">${product.category}</p>
+              <h3 class="item-name">${product.name}</h3>
+              <div class="item-price-row">
+                <span class="item-price">${formatPrice(product.price)}</span>
+                ${discount ? `<span class="item-discount">-${discount}%</span>` : ''}
+              </div>
+            </div>
+            <div class="item-controls">
+              <div class="qty-control">
+                <button onclick="updateQty('${product._id}', ${item.quantity - 1})" ${item.quantity <= 1 ? 'disabled' : ''}>−</button>
+                <span>${item.quantity}</span>
+                <button onclick="updateQty('${product._id}', ${item.quantity + 1})">+</button>
+              </div>
+              <span class="item-subtotal">${formatPrice(product.price * item.quantity)}</span>
+              <button class="remove-btn" onclick="removeItem('${product._id}')" title="Remove">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSummary(cart) {
+      const subtotal = cart.totalPrice || 0;
+      const tax = Math.round(subtotal * 0.18);
+      const total = subtotal + tax;
+      document.getElementById('subtotal').textContent = formatPrice(subtotal);
+      document.getElementById('tax').textContent = formatPrice(tax);
+      document.getElementById('total').textContent = formatPrice(total);
+    }
+
+    async function updateQty(productId, newQty) {
+      if (newQty < 1) return;
+      try {
+        await api('/cart/update', {
+          method: 'PUT',
+          body: JSON.stringify({ productId, quantity: newQty }),
+        });
+        loadCart();
+      } catch (err) { Toast.error(err.message); }
+    }
+
+    async function removeItem(productId) {
+      try {
+        await api('/cart/remove', {
+          method: 'DELETE',
+          body: JSON.stringify({ productId }),
+        });
+        Toast.info('Item removed from cart');
+        loadCart();
+      } catch (err) { Toast.error(err.message); }
+    }
+
+    async function placeOrder() {
+      if (!cartData || !cartData.items.length) return;
+
+      // Read shipping fields
+      const fullName = document.getElementById('ship-fullname').value.trim();
+      const phone    = document.getElementById('ship-phone').value.trim();
+      const street   = document.getElementById('ship-street').value.trim();
+      const city     = document.getElementById('ship-city').value.trim();
+      const state    = document.getElementById('ship-state').value.trim();
+      const zip      = document.getElementById('ship-zip').value.trim();
+      const country  = document.getElementById('ship-country').value.trim() || 'India';
+
+      // Validate required fields
+      if (!fullName || !phone || !street || !city || !state || !zip) {
+        Toast.error('Please fill in all required shipping fields.');
+        document.querySelector('.shipping-form-card').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      const btn = document.getElementById('checkout-btn');
+      btn.disabled = true;
+      btn.textContent = 'Placing order…';
+      try {
+        await api('/orders/create', {
+          method: 'POST',
+          body: JSON.stringify({
+            shippingAddress: { fullName, phone, street, city, state, zip, country },
+            paymentMethod: 'COD',
+          }),
+        });
+        Toast.success('Order placed successfully! 🎉');
+        setTimeout(() => window.location.href = '/orders.html', 1000);
+      } catch (err) {
+        Toast.error(err.message || 'Failed to place order');
+        btn.disabled = false;
+        btn.textContent = 'Place Order 🎉';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — ShopAlpha</title>
+  <meta name="description" content="Join ShopAlpha and start shopping premium products." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+</head>
+<body class="auth-page">
+  <div class="auth-bg"></div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <a href="/" class="nav-logo">
+          <span class="logo-icon">⚡</span>
+          <span class="logo-text">ShopAlpha</span>
+        </a>
+      </div>
+
+      <div class="auth-header">
+        <h1>Create account</h1>
+        <p>Join thousands of happy shoppers</p>
+      </div>
+
+      <form id="register-form" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <div class="input-wrap">
+            <span class="input-icon">👤</span>
+            <input type="text" id="name" name="name" placeholder="Your full name" required autocomplete="name" />
+          </div>
+          <span class="field-error" id="name-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <div class="input-wrap">
+            <span class="input-icon">✉️</span>
+            <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <span class="field-error" id="email-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="password" name="password" placeholder="Min. 6 characters" required autocomplete="new-password" />
+            <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Toggle password">👁️</button>
+          </div>
+          <span class="field-error" id="password-error"></span>
+          <div class="password-strength" id="password-strength" style="display:none">
+            <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+            <span class="strength-label" id="strength-label"></span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+          <span id="btn-text">Create Account</span>
+          <div class="btn-spinner" id="btn-spinner" style="display:none"></div>
+        </button>
+
+        <p class="auth-switch">Already have an account? <a href="/login.html">Sign in →</a></p>
+      </form>
+
+      <div id="auth-error" class="auth-error" style="display:none"></div>
+    </div>
+  </div>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    if (Auth.isLoggedIn()) window.location.href = '/';
+
+    document.getElementById('toggle-pass').addEventListener('click', function() {
+      const input = document.getElementById('password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      this.textContent = input.type === 'password' ? '👁️' : '🙈';
+    });
+
+    // Password strength
+    document.getElementById('password').addEventListener('input', function() {
+      const val = this.value;
+      const strengthEl = document.getElementById('password-strength');
+      const fill = document.getElementById('strength-fill');
+      const label = document.getElementById('strength-label');
+      if (!val) { strengthEl.style.display = 'none'; return; }
+      strengthEl.style.display = 'flex';
+
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+
+      const levels = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'];
+      const colors = ['#ff4444', '#ff8800', '#fbbf24', '#43e97b', '#00d4aa'];
+      fill.style.width = `${(score / 5) * 100}%`;
+      fill.style.background = colors[score - 1] || colors[0];
+      label.textContent = levels[score - 1] || levels[0];
+      label.style.color = colors[score - 1] || colors[0];
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('submit-btn');
+      const btnText = document.getElementById('btn-text');
+      const spinner = document.getElementById('btn-spinner');
+      const errorDiv = document.getElementById('auth-error');
+
+      document.querySelectorAll('.field-error').forEach(el => el.textContent = '');
+      errorDiv.style.display = 'none';
+
+      let valid = true;
+      if (!name) { document.getElementById('name-error').textContent = 'Name is required'; valid = false; }
+      if (!email) { document.getElementById('email-error').textContent = 'Email is required'; valid = false; }
+      if (password.length < 6) { document.getElementById('password-error').textContent = 'Password must be at least 6 characters'; valid = false; }
+      if (!valid) return;
+
+      btn.disabled = true;
+      btnText.textContent = 'Creating account…';
+      spinner.style.display = 'block';
+
+      try {
+        const data = await api('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ name, email, password }),
+        });
+
+        Auth.setSession(data.token, data.user);
+        setTimeout(() => window.location.href = '/', 600);
+      } catch (err) {
+        errorDiv.textContent = err.message || 'Registration failed. Please try again.';
+        errorDiv.style.display = 'block';
+        btn.disabled = false;
+        btnText.textContent = 'Create Account';
+        spinner.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

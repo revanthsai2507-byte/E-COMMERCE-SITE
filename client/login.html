@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — ShopAlpha</title>
+  <meta name="description" content="Sign in to your ShopAlpha account." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+</head>
+<body class="auth-page">
+  <div class="auth-bg"></div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <a href="/" class="nav-logo">
+          <span class="logo-icon">⚡</span>
+          <span class="logo-text">ShopAlpha</span>
+        </a>
+      </div>
+
+      <div class="auth-header">
+        <h1>Welcome back</h1>
+        <p>Sign in to continue shopping</p>
+      </div>
+
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <div class="input-wrap">
+            <span class="input-icon">✉️</span>
+            <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <span class="field-error" id="email-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password" />
+            <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Toggle password">👁️</button>
+          </div>
+          <span class="field-error" id="password-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+          <span id="btn-text">Sign In</span>
+          <div class="btn-spinner" id="btn-spinner" style="display:none"></div>
+        </button>
+
+        <div class="auth-divider"><span>or</span></div>
+
+        <p class="auth-switch">Don't have an account? <a href="/register.html">Create one →</a></p>
+      </form>
+
+      <div id="auth-error" class="auth-error" style="display:none"></div>
+    </div>
+  </div>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (Auth.isLoggedIn()) window.location.href = '/';
+
+    // Toggle password visibility
+    document.getElementById('toggle-pass').addEventListener('click', function() {
+      const input = document.getElementById('password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      this.textContent = input.type === 'password' ? '👁️' : '🙈';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('submit-btn');
+      const btnText = document.getElementById('btn-text');
+      const spinner = document.getElementById('btn-spinner');
+      const errorDiv = document.getElementById('auth-error');
+
+      // Clear errors
+      document.querySelectorAll('.field-error').forEach(el => el.textContent = '');
+      errorDiv.style.display = 'none';
+
+      // Validate
+      let valid = true;
+      if (!email) { document.getElementById('email-error').textContent = 'Email is required'; valid = false; }
+      if (!password) { document.getElementById('password-error').textContent = 'Password is required'; valid = false; }
+      if (!valid) return;
+
+      // Submit
+      btn.disabled = true;
+      btnText.textContent = 'Signing in…';
+      spinner.style.display = 'block';
+
+      try {
+        const data = await api('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+
+        Auth.setSession(data.token, data.user);
+        Toast && Toast.success('Welcome back! 🎉');
+        setTimeout(() => window.location.href = '/', 600);
+      } catch (err) {
+        errorDiv.textContent = err.message || 'Invalid email or password';
+        errorDiv.style.display = 'block';
+        btn.disabled = false;
+        btnText.textContent = 'Sign In';
+        spinner.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
